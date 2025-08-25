@@ -142,7 +142,7 @@ export function DetailsFormSection({ locations, vehicles, users, functions }: De
             <Label htmlFor={`${id}-ambulance-vehicle`}>Viatura Ambulância</Label>
             <Select
               onValueChange={(value) => setValue('medicalPlan.ambulanceVehicleId', value)}
-              value={getValues('medicalPlan.ambulanceVehicleId') || ''}
+              value={watch('medicalPlan.ambulanceVehicleId') || undefined}
             >
               <SelectTrigger id={`${id}-ambulance-vehicle`}>
                 <SelectValue placeholder="Selecione a viatura" />

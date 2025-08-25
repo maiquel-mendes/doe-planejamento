@@ -50,7 +50,7 @@ const planningSchema = z.object({
     id: z.string().optional(),
     procedures: z.string().optional(),
     hospitalLocation: locationSchema,
-    ambulanceVehicleId: z.string().min(1, "A viatura de ambulância é obrigatória."),
+    ambulanceVehicleId: z.string().nullable().optional(),
   }).optional(),
   communicationsPlan: z.object({
     id: z.string().optional(),
@@ -91,7 +91,7 @@ const defaultValues: PlanningFormData = {
   medicalPlan: {
     procedures: '',
     hospitalLocation: blankLocation(),
-    ambulanceVehicleId: '',
+    ambulanceVehicleId: null,
   },
   communicationsPlan: {
     operatorChannel: '',
@@ -128,7 +128,7 @@ const mapPlanningToFormData = (planning: OperationalPlanningWithRelations): Plan
     id: planning.medicalPlan.id,
     procedures: planning.medicalPlan.procedures,
     hospitalLocation: planning.medicalPlan.hospitalLocation,
-    ambulanceVehicleId: planning.medicalPlan.ambulanceVehicleId,
+    ambulanceVehicleId: planning.medicalPlan.ambulanceVehicleId || null,
   } : undefined,
   communicationsPlan: planning.communicationsPlan ? { 
     id: planning.communicationsPlan.id,
