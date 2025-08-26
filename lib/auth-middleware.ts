@@ -1,5 +1,6 @@
-import jwt from "jsonwebtoken";
-import type { NextApiRequest, NextApiResponse } from "next";
+import jwt from 'jsonwebtoken';
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { AuthenticationError, AuthorizationError } from './errors';
 
 // Define a new interface for requests that have been authenticated.
 export interface AuthenticatedRequest extends NextApiRequest {
@@ -25,12 +26,13 @@ export const authenticateToken = (handler: AuthenticatedHandler) => {
     const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
 
     if (!token) {
-      return res.status(401).json({ message: "Authentication token required" });
+      throw new AuthenticationError('Authentication token required');
     }
 
     if (!process.env.JWT_SECRET) {
-      console.error("JWT_SECRET is not defined in environment variables.");
-      return res.status(500).json({ message: "Server configuration error." });
+      console.error('JWT_SECRET is not defined in environment variables.');
+      // This is a server configuration issue, so we throw a generic error.
+      throw new Error('Server configuration error.');
     }
 
     try {
@@ -38,19 +40,18 @@ export const authenticateToken = (handler: AuthenticatedHandler) => {
         userId: string;
         role: string;
       };
-      
+
       // Attach user information to the request object.
       (req as AuthenticatedRequest).user = { id: decoded.userId, role: decoded.role };
-      
+
       return handler(req as AuthenticatedRequest, res);
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
-        // If the token is expired, send 401 so the client can try to refresh it
-        return res.status(401).json({ message: "Token expired" });
+        // If the token is expired, we throw a specific error so the client can handle it.
+        throw new AuthenticationError('Token expired');
       }
-      // For other errors (e.g., invalid signature), send 403
-      console.error("Token verification failed:", error);
-      return res.status(403).json({ message: "Invalid token" });
+      // For other errors (e.g., invalid signature), it's an authorization issue.
+      throw new AuthorizationError('Invalid token');
     }
   };
 };

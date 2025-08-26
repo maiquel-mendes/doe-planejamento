@@ -337,3 +337,11 @@ This section outlines approved, upcoming features and refactorings.
 *   **Cancel Button Form Reset:**
     *   **Problem:** The "Cancel" button in the planning form modal would close the modal but would not discard the user's unsaved changes.
     *   **Solution:** The button's `onClick` handler was updated to call `form.reset()` before closing the modal. This reverts the form to its initial state and provides the expected, standard behavior for a cancel action.
+
+### 8.15 Centralized API Error Handling
+
+*   **Architecture**: Implemented a new, centralized error handling architecture for the API to improve robustness and maintainability, adhering to SOLID and Clean Code principles.
+*   **Custom Error Classes**: Created a set of custom error classes (e.g., `NotFoundError`, `ValidationError`, `AuthenticationError`, `ConflictError`) in `lib/errors/` to represent specific API error conditions.
+*   **Error Handler Middleware**: A new `withErrorHandler` middleware was created in `lib/api/error-handler.ts`. This middleware wraps every API route, providing a single place to catch all thrown errors.
+*   **Standardized Responses**: The middleware inspects the type of error and automatically sends a standardized JSON error response with the correct HTTP status code.
+*   **API Route Refactoring**: All API routes (`plannings`, `users`, `functions`, `vehicles`, etc.) were refactored to remove repetitive `try/catch` blocks. They now throw the new custom errors, making the route handlers cleaner and more focused on their core business logic.
