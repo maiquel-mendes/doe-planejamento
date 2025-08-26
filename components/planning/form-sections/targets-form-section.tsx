@@ -11,6 +11,8 @@ import { PlanningFormData, blankLocation } from '@/hooks/use-operational-plannin
 import type { Location } from '@/types/operational-planning';
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { api } from "@/lib/api";
+import { useMemo } from 'react';
+import { GoogleMapsLink } from "@/components/ui/google-maps-link";
 
 // Props for the new TargetRow component
 interface TargetRowProps {
@@ -26,17 +28,38 @@ interface TargetRowProps {
 // This is the new component that contains the hook call at the top level
 function TargetRow({ index, control, register, setValue, getValues, remove, locations }: TargetRowProps) {
   const images = useWatch({ control, name: `targets.${index}.images` }) || [];
+  const { formState } = useFormContext<PlanningFormData>();
+
+  const targetLat = useWatch({ control, name: `targets.${index}.location.latitude` });
+  const targetLon = useWatch({ control, name: `targets.${index}.location.longitude` });
+
+  const handlePasteCoordinates = (event: React.ClipboardEvent<HTMLInputElement>, latFieldName: string, lonFieldName: string) => {
+    const pastedText = event.clipboardData.getData('text');
+    const parts = pastedText.split(',').map(p => p.trim());
+    console.log('Pasted coordinates:', formState.errors, formState.validatingFields);
+
+    if (parts.length === 2) {
+      const parsedLat = parseFloat(parts[0]);
+      const parsedLon = parseFloat(parts[1]);
+
+      if (!Number.isNaN(parsedLat) && !Number.isNaN(parsedLon)) {
+        setValue(latFieldName as any, String(parsedLat), { shouldValidate: true, shouldDirty: true });
+        setValue(lonFieldName as any, String(parsedLon), { shouldValidate: true, shouldDirty: true });
+        event.preventDefault(); // Prevent default paste behavior
+      }
+    }
+  };
 
   const handleUploadSuccess = (data: { url: string; publicId: string }) => {
     const currentImages = getValues(`targets.${index}.images`) || [];
     // For new uploads, we don't have an ID from the DB yet, so we'll add it later if saved.
-    setValue(`targets.${index}.images`, [...currentImages, { url: data.url, publicId: data.publicId }], { shouldValidate: true });
+    setValue(`targets.${index}.images`, [...currentImages, { url: data.url, publicId: data.publicId }], { shouldValidate: true, shouldDirty: true });
   };
 
   const handleRemoveImage = async (imageToRemove: { id?: string; url: string; publicId?: string }) => {
     const currentImages = getValues(`targets.${index}.images`) || [];
     const newImages = currentImages.filter(img => img.url !== imageToRemove.url);
-    setValue(`targets.${index}.images`, newImages, { shouldValidate: true });
+    setValue(`targets.${index}.images`, newImages, { shouldValidate: true, shouldDirty: true });
 
     // If the image has an ID, it means it's already saved in the DB, so we need to delete it from the backend.
     if (imageToRemove.id) {
@@ -81,7 +104,13 @@ function TargetRow({ index, control, register, setValue, getValues, remove, loca
   const handleLocationSelect = (locationId: string) => {
     const selectedLocation = locations.find(loc => loc.id === locationId);
     if (selectedLocation) {
-      setValue(`targets.${index}.location`, selectedLocation, { shouldValidate: true });
+      if (selectedLocation) {
+        setValue(`targets.${index}.location`, {
+          ...selectedLocation,
+          latitude: selectedLocation.latitude !== null && selectedLocation.latitude !== undefined ? (selectedLocation.latitude) : null,
+          longitude: selectedLocation.longitude !== null && selectedLocation.longitude !== undefined ? (selectedLocation.longitude) : null,
+        }, { shouldValidate: true, shouldDirty: true });
+      }
     }
   };
 
@@ -146,11 +175,26 @@ function TargetRow({ index, control, register, setValue, getValues, remove, loca
           </div>
           <div className="grid gap-2">
             <Label htmlFor={`location-lat-${index}`}>Latitude</Label>
-            <Input id={`location-lat-${index}`} type="number" {...register(`targets.${index}.location.latitude`)} placeholder="-23.550520" />
+            <Input
+              id={`location-lat-${index}`}
+              type="text"
+              {...register(`targets.${index}.location.latitude`)}
+              placeholder="-23.550520"
+              onPaste={(e) => handlePasteCoordinates(e, `targets.${index}.location.latitude`, `targets.${index}.location.longitude`)}
+            />
+            {formState.errors.targets?.[index]?.location?.latitude && (
+              <span className="text-red-500 text-xs mt-1">{formState.errors.targets[index].location.latitude.message}</span>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor={`location-lon-${index}`}>Longitude</Label>
-            <Input id={`location-lon-${index}`} type="number" {...register(`targets.${index}.location.longitude`)} placeholder="-46.633308" />
+            <Input id={`location-lon-${index}`} type="text" {...register(`targets.${index}.location.longitude`)} placeholder="-46.633308" onPaste={(e) => handlePasteCoordinates(e, `targets.${index}.location.latitude`, `targets.${index}.location.longitude`)} />
+            {formState.errors.targets?.[index]?.location?.longitude && (
+              <span className="text-red-500 text-xs mt-1">{formState.errors.targets[index].location.longitude.message}</span>
+            )}
+          </div>
+          <div className="grid gap-2 col-span-full">
+            <GoogleMapsLink latitude={targetLat} longitude={targetLon} />
           </div>
         </div>
       </div>

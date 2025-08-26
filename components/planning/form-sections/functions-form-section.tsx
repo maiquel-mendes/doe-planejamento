@@ -64,11 +64,11 @@ const AssignmentRow = memo(function AssignmentRow({ control, index, remove, user
   const { setValue } = useFormContext<PlanningFormData>();
 
   const handleAddFunction = (functionId: string) => {
-    setValue(`assignments.${index}.functionIds`, [...functionIds, functionId]);
+    setValue(`assignments.${index}.functionIds`, [...functionIds, functionId], { shouldDirty: true });
   };
 
   const handleRemoveFunction = (functionId: string) => {
-    setValue(`assignments.${index}.functionIds`, functionIds.filter((id: string) => id !== functionId));
+    setValue(`assignments.${index}.functionIds`, functionIds.filter((id: string) => id !== functionId), { shouldDirty: true });
   };
 
   return (

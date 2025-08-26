@@ -40,7 +40,64 @@ export function OperationalPlanningFormModal({
   const { users, functions, vehicles, locations, isLoading: isSelectDataLoading } = usePlanningSelectData();
 
   const handleFormSubmit = (data: PlanningFormData) => {
-    onSubmit(data);
+    const submitData = { ...data };
+
+    // Convert hospital location lat/lon to numbers
+    // if (submitData.medicalPlan?.hospitalLocation) {
+    //   if (typeof submitData.medicalPlan.hospitalLocation.latitude === 'string') {
+    //     submitData.medicalPlan.hospitalLocation.latitude = submitData.medicalPlan.hospitalLocation.latitude === '' ? null : parseFloat(submitData.medicalPlan.hospitalLocation.latitude.replace(',', '.'));
+    //   }
+    //   if (typeof submitData.medicalPlan.hospitalLocation.longitude === 'string') {
+    //     submitData.medicalPlan.hospitalLocation.longitude = submitData.medicalPlan.hospitalLocation.longitude === '' ? null : parseFloat(submitData.medicalPlan.hospitalLocation.longitude.replace(',', '.'));
+    //   }
+    // }
+
+    // Convert targets lat/lon to numbers
+    // submitData.targets = submitData.targets?.map(target => {
+    //   if (target.location) {
+    //     if (typeof target.location.latitude === 'string') {
+    //       target.location.latitude = target.location.latitude === '' ? null : parseFloat(target.location.latitude.replace(',', '.'));
+    //     }
+    //     if (typeof target.location.longitude === 'string') {
+    //       target.location.longitude = target.location.longitude === '' ? null : parseFloat(target.location.longitude.replace(',', '.'));
+    //     }
+    //   }
+    //   return target;
+    // });
+
+    // Handle communicationsPlan for nested writes
+    let communicationsPlanPayload: any = undefined; // Use any for now, will refine type later
+
+    if (submitData.communicationsPlan && submitData.communicationsPlan.operatorChannel) {
+      const { id, ...rest } = submitData.communicationsPlan;
+      if (id) {
+        // Existing communications plan, update it
+        communicationsPlanPayload = {
+          update: rest, // Pass the data to update
+        };
+      } else {
+        // New communications plan, create it
+        communicationsPlanPayload = {
+          create: rest, // Pass the data to create
+        };
+      }
+    } else if (planning?.communicationsPlan?.id) {
+      // Communications plan existed but is now empty, disconnect/delete it
+      // For a one-to-one relation, 'delete' is often used to remove the related record
+      communicationsPlanPayload = {
+        delete: true, // Delete the related record
+      };
+    }
+
+    // Assign the structured payload back to submitData
+    submitData.communicationsPlan = communicationsPlanPayload;
+
+    onSubmit(submitData);
+  };
+
+  const handleCancel = () => {
+    form.reset();
+    onClose();
   };
 
   const isEditing = !!planning;
@@ -96,10 +153,12 @@ export function OperationalPlanningFormModal({
             </Tabs>
 
             <DialogFooter className="mt-6">
-              <Button type="button" variant="outline" onClick={onClose}>
+
+              <Button type="button" variant="outline" onClick={handleCancel}>
+
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isLoading || isSelectDataLoading}>
+              <Button type="submit" disabled={isLoading || isSelectDataLoading || (isEditing && !form.formState.isDirty) || !form.formState.isValid}>
                 {isLoading || isSelectDataLoading ? "Salvando..." : isEditing ? "Salvar" : "Criar"}
               </Button>
             </DialogFooter>

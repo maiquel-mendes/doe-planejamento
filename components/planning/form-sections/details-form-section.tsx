@@ -10,6 +10,7 @@ import type { PlanningFormData } from '@/hooks/use-operational-planning-form';
 import type { Location, Vehicle, OperationalFunction } from '@/types/operational-planning';
 import type { User } from '@/types/auth';
 import { useId } from 'react';
+import { GoogleMapsLink } from "@/components/ui/google-maps-link";
 
 interface DetailsFormSectionProps {
   locations: Location[];
@@ -19,10 +20,13 @@ interface DetailsFormSectionProps {
 }
 
 export function DetailsFormSection({ locations, vehicles, users, functions }: DetailsFormSectionProps) {
-  const { register, setValue, getValues, watch } = useFormContext<PlanningFormData>();
+  const { register, setValue, getValues, watch, formState } = useFormContext<PlanningFormData>();
   const id = useId();
 
   const assignments = watch('assignments');
+
+  const hospitalLat = watch('medicalPlan.hospitalLocation.latitude');
+  const hospitalLon = watch('medicalPlan.hospitalLocation.longitude');
 
   const aphMedics = useMemo(() => {
     const aphFunctionCategory = 'APH';
@@ -47,7 +51,27 @@ export function DetailsFormSection({ locations, vehicles, users, functions }: De
   const handleHospitalSelect = (locationId: string) => {
     const selectedLocation = locations.find(loc => loc.id === locationId);
     if (selectedLocation) {
-      setValue('medicalPlan.hospitalLocation', selectedLocation, { shouldValidate: true });
+      setValue('medicalPlan.hospitalLocation', {
+        ...selectedLocation,
+        latitude: selectedLocation.latitude !== null && selectedLocation.latitude !== undefined ? (selectedLocation.latitude) : null,
+        longitude: selectedLocation.longitude !== null && selectedLocation.longitude !== undefined ? (selectedLocation.longitude) : null,
+      }, { shouldValidate: true, shouldDirty: true });
+    }
+  };
+
+  const handlePasteCoordinates = (event: React.ClipboardEvent<HTMLInputElement>, latFieldName: string, lonFieldName: string) => {
+    const pastedText = event.clipboardData.getData('text');
+    const parts = pastedText.split(',').map(p => p.trim());
+
+    if (parts.length === 2) {
+      const parsedLat = parseFloat(parts[0]);
+      const parsedLon = parseFloat(parts[1]);
+
+      if (!isNaN(parsedLat) && !isNaN(parsedLon)) {
+        setValue(latFieldName as any, String(parsedLat), { shouldValidate: true, shouldDirty: true });
+        setValue(lonFieldName as any, String(parsedLon), { shouldValidate: true, shouldDirty: true });
+        event.preventDefault(); // Prevent default paste behavior
+      }
     }
   };
 
@@ -129,11 +153,26 @@ export function DetailsFormSection({ locations, vehicles, users, functions }: De
               </div>
               <div className="grid gap-2">
                 <Label htmlFor={`${id}-hospital-location-lat`}>Latitude</Label>
-                <Input id={`${id}-hospital-location-lat`} type="number" {...register('medicalPlan.hospitalLocation.latitude')} placeholder="-23.550520" />
+                <Input
+                  id={`${id}-hospital-location-lat`}
+                  type="text"
+                  {...register('medicalPlan.hospitalLocation.latitude')}
+                  placeholder="-23.550520"
+                  onPaste={(e) => handlePasteCoordinates(e, 'medicalPlan.hospitalLocation.latitude', 'medicalPlan.hospitalLocation.longitude')}
+                />
+                {formState.errors.medicalPlan?.hospitalLocation?.latitude && (
+                  <span className="text-red-500 text-xs mt-1">{formState.errors.medicalPlan.hospitalLocation.latitude.message}</span>
+                )}
               </div>
               <div className="grid gap-2">
                 <Label htmlFor={`${id}-hospital-location-lon`}>Longitude</Label>
-                <Input id={`${id}-hospital-location-lon`} type="number" {...register('medicalPlan.hospitalLocation.longitude')} placeholder="-46.633308" />
+                <Input id={`${id}-hospital-location-lon`} type="text" {...register('medicalPlan.hospitalLocation.longitude')} placeholder="-46.633308" onPaste={(e) => handlePasteCoordinates(e, 'medicalPlan.hospitalLocation.latitude', 'medicalPlan.hospitalLocation.longitude')} />
+                {formState.errors.medicalPlan?.hospitalLocation?.longitude && (
+                  <span className="text-red-500 text-xs mt-1">{formState.errors.medicalPlan.hospitalLocation.longitude.message}</span>
+                )}
+              </div>
+              <div className="grid gap-2 col-span-full">
+                <GoogleMapsLink latitude={hospitalLat} longitude={hospitalLon} />
               </div>
             </div>
           </div>
@@ -141,7 +180,7 @@ export function DetailsFormSection({ locations, vehicles, users, functions }: De
           <div className="grid gap-2">
             <Label htmlFor={`${id}-ambulance-vehicle`}>Viatura Ambulância</Label>
             <Select
-              onValueChange={(value) => setValue('medicalPlan.ambulanceVehicleId', value)}
+              onValueChange={(value) => setValue('medicalPlan.ambulanceVehicleId', value, { shouldDirty: true })}
               value={watch('medicalPlan.ambulanceVehicleId') || undefined}
             >
               <SelectTrigger id={`${id}-ambulance-vehicle`}>

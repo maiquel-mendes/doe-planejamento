@@ -327,3 +327,13 @@ This section outlines approved, upcoming features and refactorings.
 
 *   **Requirement**: Create a new top-level page for CRUD operations on `Location` entities.
 *   **Details**: This will allow for independent management of locations. As part of this future work, image upload functionality, similar to what was implemented for `PlanningTarget`, will be added directly to locations. This defers the "add images to locations" requirement until a proper UI is built for it.
+### 8.14 Form State and UX Enhancements
+
+*   **Planning Form `isDirty` State Correction:**
+    *   **Problem:** The "Save" button in the `OperationalPlanningFormModal` had confusing behavior. It incorrectly used the `isDirty` flag when creating new plans, and complex fields (like image uploads, selects, and custom field arrays) were not correctly flagging the form as dirty upon being changed.
+    *   **Solution 1 (Button Logic):** The submit button's `disabled` logic was updated to only check for `isDirty` when in "edit" mode. In "create" mode, it now relies only on `isValid`, providing a more intuitive user experience.
+    *   **Solution 2 (`shouldDirty` Flag):** The root cause was fixed by adding the `{ shouldDirty: true }` option to all programmatic `setValue` calls within the form's subsections (`details-form-section.tsx`, `targets-form-section.tsx`, `functions-form-section.tsx`). This ensures that any user-initiated change correctly updates the form's dirty state.
+
+*   **Cancel Button Form Reset:**
+    *   **Problem:** The "Cancel" button in the planning form modal would close the modal but would not discard the user's unsaved changes.
+    *   **Solution:** The button's `onClick` handler was updated to call `form.reset()` before closing the modal. This reverts the form to its initial state and provides the expected, standard behavior for a cancel action.
