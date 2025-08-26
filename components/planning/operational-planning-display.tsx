@@ -1,14 +1,12 @@
-"use client";
-
 import {
   AlertTriangle,
   Calendar,
-  CheckSquare,
   Clock,
   Heart,
   MapPin,
   Radio,
   Users,
+  TowerControl, // Added for Communications
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Image from 'next/image';
@@ -20,10 +18,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { OperationalPlanning, OperationalFunction } from "@/types/operational-planning";
+import type { OperationalPlanningWithRelations, OperationalFunction } from "@/types/operational-planning";
 
 interface OperationalPlanningDisplayProps {
-  planning: OperationalPlanning;
+  planning: OperationalPlanningWithRelations;
 }
 
 export function OperationalPlanningDisplay({
@@ -31,14 +29,16 @@ export function OperationalPlanningDisplay({
 }: OperationalPlanningDisplayProps) {
   return (
     <Tabs defaultValue="introduction" className="w-full">
-      <TabsList className="grid w-full grid-cols-5">
+      <TabsList className="grid w-full grid-cols-6">
         <TabsTrigger value="introduction">Introdução</TabsTrigger>
         <TabsTrigger value="targets">Alvos</TabsTrigger>
         <TabsTrigger value="functions">Funções</TabsTrigger>
+        <TabsTrigger value="communications">Comunicações</TabsTrigger>
         <TabsTrigger value="schedule">Horários</TabsTrigger>
         <TabsTrigger value="details">Detalhes</TabsTrigger>
       </TabsList>
 
+      {/* Introduction Tab */}
       <TabsContent value="introduction" className="space-y-4">
         <Card>
           <CardHeader>
@@ -88,9 +88,10 @@ export function OperationalPlanningDisplay({
         </Card>
       </TabsContent>
 
+      {/* Targets Tab */}
       <TabsContent value="targets" className="space-y-4">
         <div className="grid gap-4">
-          {planning.targets.map((target) => (
+          {planning.targets?.map((target) => (
             <Card key={target.id}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -106,9 +107,7 @@ export function OperationalPlanningDisplay({
                   <div className="p-3 bg-muted/50 rounded-lg">
                     <div className="flex items-center gap-2 mb-2">
                       <MapPin className="h-4 w-4" />
-                      <span className="font-medium">
-                        {target.location.name}
-                      </span>
+                      <span className="font-medium">{target.location.name}</span>
                     </div>
                     <p className="text-sm">{target.location.address || "Endereço não informado"}</p>
                     <p className="text-xs text-muted-foreground mt-1">
@@ -137,10 +136,11 @@ export function OperationalPlanningDisplay({
                 )}
               </CardContent>
             </Card>
-          ))}\
+          ))}
         </div>
       </TabsContent>
 
+      {/* Functions Tab */}
       <TabsContent value="functions" className="space-y-4">
         <Card>
           <CardHeader>
@@ -151,16 +151,16 @@ export function OperationalPlanningDisplay({
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {planning.assignments.map((assignment) => (
+              {planning.assignments?.map((assignment) => (
                 <div
                   key={assignment.id}
                   className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
                 >
                   <div className="flex items-center gap-4">
                     <div>
-                      <p className="font-medium">{assignment.user.name}</p>
+                      <p className="font-medium">{assignment.user?.name || 'Usuário não encontrado'}</p>
                       <p className="text-sm text-muted-foreground">
-                        {(assignment.functions as OperationalFunction[]).map(f => f.name).join(', ')}
+                        {assignment.functions?.map(f => f.name).join(', ')}
                       </p>
                     </div>
                   </div>
@@ -170,12 +170,39 @@ export function OperationalPlanningDisplay({
                     </div>
                   )}
                 </div>
-              ))}\
+              ))}
             </div>
           </CardContent>
         </Card>
       </TabsContent>
 
+      {/* Communications Tab */}
+      <TabsContent value="communications" className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TowerControl className="h-5 w-5" />
+              Comunicações
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-4">
+            <div>
+              <span className="text-sm font-medium">Canal de Operadores</span>
+              <p className="text-sm text-muted-foreground">
+                {planning.communicationsPlan?.operatorChannel || "N/A"}
+              </p>
+            </div>
+            <div>
+              <span className="text-sm font-medium">Canal de Viaturas</span>
+              <p className="text-sm text-muted-foreground">
+                {planning.communicationsPlan?.vehicleChannel || "N/A"}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      {/* Schedule Tab */}
       <TabsContent value="schedule" className="space-y-4">
         <Card>
           <CardHeader>
@@ -186,7 +213,7 @@ export function OperationalPlanningDisplay({
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {planning.scheduleItems.map((item) => (
+              {planning.scheduleItems?.map((item) => (
                 <div
                   key={item.id}
                   className="flex items-center gap-4 p-3 bg-muted/50 rounded-lg"
@@ -196,12 +223,13 @@ export function OperationalPlanningDisplay({
                   </Badge>
                   <p className="text-sm">{item.activity}</p>
                 </div>
-              ))}\
+              ))}
             </div>
           </CardContent>
         </Card>
       </TabsContent>
 
+      {/* Details Tab */}
       <TabsContent value="details" className="space-y-4">
         <Card>
           <CardHeader>
@@ -263,7 +291,7 @@ export function OperationalPlanningDisplay({
             {planning.medicalPlan?.ambulanceVehicle && (
               <div className="mt-4 p-3 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
-                  <Badge variant="outline" className="h-4 w-4" /> {/* Placeholder icon */}
+                  <Radio className="h-4 w-4" />
                   <span className="font-medium">Viatura Ambulância:</span>
                 </div>
                 <p className="text-sm">

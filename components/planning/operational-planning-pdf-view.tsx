@@ -1,6 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
-import type { OperationalPlanning, OperationalFunction } from '@/types/operational-planning';
+import type { OperationalPlanningWithRelations, OperationalFunction } from '@/types/operational-planning';
 
 const styles = StyleSheet.create({
   page: {
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
 });
 
 interface OperationalPlanningPDFViewProps {
-  planning: OperationalPlanning;
+  planning: OperationalPlanningWithRelations;
 }
 
 export const OperationalPlanningPDFView: React.FC<OperationalPlanningPDFViewProps> = ({ planning }) => {
@@ -148,24 +148,33 @@ export const OperationalPlanningPDFView: React.FC<OperationalPlanningPDFViewProp
           <View style={styles.section}>
             <Text style={styles.subtitle}>3. Quadro de Funções</Text>
             <View style={styles.table}>
-              {/* Table Header */}
               <View style={styles.tableHeader}>
                 <Text style={[styles.tableCell, styles.headerText]}>Operador</Text>
                 <Text style={[styles.tableCell, styles.headerText]}>Funções</Text>
                 <Text style={[styles.tableCellLast, styles.headerText]}>Viatura</Text>
               </View>
-              {/* Table Rows */}
               {planning.assignments.map((assignment) => (
                 <View key={assignment.id} style={styles.tableRow}>
-                  <Text style={styles.tableCell}>{assignment.user.name}</Text>
-                  <Text style={styles.tableCell}>
-                    {(assignment.functions as OperationalFunction[]).map(f => f.name).join(' / ')}
-                  </Text>
-                  <Text style={styles.tableCellLast}>
-                    {assignment.vehicle ? assignment.vehicle.prefix : '-'}
-                  </Text>
+                  <Text style={styles.tableCell}>{assignment.user?.name || 'N/A'}</Text>
+                  <Text style={styles.tableCell}>{assignment.functions?.map(f => f.name).join(' / ') || 'N/A'}</Text>
+                  <Text style={styles.tableCellLast}>{assignment.vehicle?.prefix || '-'}</Text>
                 </View>
               ))}
+            </View>
+          </View>
+        )}
+
+        {/* Communications */}
+        {planning.communicationsPlan && (
+          <View style={styles.section}>
+            <Text style={styles.subtitle}>4. Comunicações</Text>
+            <View style={styles.gridContainer}>
+              <View style={styles.gridItem}>
+                <Text style={styles.text}>Canal de Operadores: {planning.communicationsPlan.operatorChannel}</Text>
+              </View>
+              <View style={styles.gridItem}>
+                <Text style={styles.text}>Canal de Viaturas: {planning.communicationsPlan.vehicleChannel || 'N/A'}</Text>
+              </View>
             </View>
           </View>
         )}
@@ -173,13 +182,13 @@ export const OperationalPlanningPDFView: React.FC<OperationalPlanningPDFViewProp
         {/* Schedule */}
         {planning.scheduleItems && planning.scheduleItems.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.subtitle}>4. Cronograma</Text>
+            <Text style={styles.subtitle}>5. Cronograma</Text>
             {planning.scheduleItems.map((item) => (
-              <View key={item.id} style={styles.listItem}>
-                <View style={styles.bullet} />
-                <Text style={styles.text}>
-                  {new Date(item.time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}: {item.activity}
+              <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                <Text style={{ ...styles.text, fontWeight: 'bold' }}>
+                  {new Date(item.time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}:
                 </Text>
+                <Text style={styles.text}> {item.activity}</Text>
               </View>
             ))}
           </View>
@@ -188,7 +197,7 @@ export const OperationalPlanningPDFView: React.FC<OperationalPlanningPDFViewProp
         {/* Peculiarities */}
         {planning.peculiarities && (
           <View style={styles.section}>
-            <Text style={styles.subtitle}>5. Peculiaridades</Text>
+            <Text style={styles.subtitle}>6. Peculiaridades</Text>
             <Text style={styles.text}>{planning.peculiarities}</Text>
           </View>
         )}
@@ -196,8 +205,25 @@ export const OperationalPlanningPDFView: React.FC<OperationalPlanningPDFViewProp
         {/* Medical */}
         {planning.medicalPlan && (
           <View style={styles.section}>
-            <Text style={styles.subtitle}>6. Plano Médico</Text>
+            <Text style={styles.subtitle}>7. Plano Médico</Text>
             <Text style={styles.text}>Procedimentos: {planning.medicalPlan.procedures || 'N/A'}</Text>
+            {planning.medicalPlan.hospitalLocation && (
+              <View style={{ ...styles.listItem, marginBottom: 10, padding: 5, backgroundColor: '#F5F5F5', borderRadius: 3 }}>
+                <View style={styles.bullet} />
+                <Text style={styles.text}>
+                  Hospital de Referência: {planning.medicalPlan.hospitalLocation.name} ({planning.medicalPlan.hospitalLocation.address})
+                </Text>
+              </View>
+            )}
+            {planning.medicalPlan.ambulanceVehicle && (
+
+              <Text style={styles.text}>
+                <View style={styles.bullet} />
+                Viatura Ambulância: {planning.medicalPlan.ambulanceVehicle.prefix}
+              </Text>
+            )}
+
+
             {planning.assignments
               .filter(assignment => (assignment.functions as OperationalFunction[]).some(f => f.name === 'APH'))
               .map(item => (
