@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { OperationalPlanning } from "@/types/operational-planning";
-import { useOperationalPlanningForm, PlanningFormData } from "@/hooks/use-operational-planning-form";
+import { useOperationalPlanningForm, type PlanningFormData } from "@/hooks/use-operational-planning-form";
 import { usePlanningSelectData } from "@/hooks/use-planning-select-data";
 
 // Import all refactored form sections
@@ -66,7 +66,7 @@ export function OperationalPlanningFormModal({
     // });
 
     // Handle communicationsPlan for nested writes
-    let communicationsPlanPayload: any = undefined; // Use any for now, will refine type later
+    let communicationsPlanPayload: any ; // Use any for now, will refine type later
 
     if (submitData.communicationsPlan && submitData.communicationsPlan.operatorChannel) {
       const { id, ...rest } = submitData.communicationsPlan;

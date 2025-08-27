@@ -1,6 +1,6 @@
 import { useAuth } from '@/contexts/auth-context';
 import { hasPermission, hasAnyPermission, hasAllPermissions } from '@/lib/permissions';
-import { Permission } from '@/types/permissions';
+import type { Permission } from '@/types/permissions';
 
 export const usePermissions = () => {
   const { user } = useAuth();

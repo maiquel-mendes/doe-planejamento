@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from 'next/navigation';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { RouteGuard } from './route-guard';
 import { MainHeader } from '@/components/layout/main-header';
 

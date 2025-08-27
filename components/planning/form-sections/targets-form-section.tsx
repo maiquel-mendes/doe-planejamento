@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PlanningFormData, blankLocation } from '@/hooks/use-operational-planning-form';
+import { type PlanningFormData, blankLocation } from '@/hooks/use-operational-planning-form';
 import type { Location } from '@/types/operational-planning';
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { api } from "@/lib/api";

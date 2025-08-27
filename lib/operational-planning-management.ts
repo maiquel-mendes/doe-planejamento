@@ -17,7 +17,7 @@ function parseDatesInObject(obj: any): any {
 
   const newObj: { [key: string]: any } = {};
   for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+    if (Object.hasOwn(obj, key)) {
       const value = obj[key];
       if (typeof value === 'string' && /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/.test(value)) {
         // Basic ISO 8601 check

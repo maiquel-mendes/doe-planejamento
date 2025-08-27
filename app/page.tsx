@@ -17,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth-context";
 import { usePermissions } from "@/hooks/use-permissions";
 import { logAccess } from "@/lib/permissions";
-import { User } from "@/types/auth";
+import type { User } from "@/types/auth";
 
 
 export default function HomePage() {

@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import type { OperationalPlanningWithRelations, OperationalFunction } from '@/types/operational-planning';
 

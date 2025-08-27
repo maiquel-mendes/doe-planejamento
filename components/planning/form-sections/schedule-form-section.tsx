@@ -3,7 +3,7 @@ import { useFieldArray, useFormContext, Controller } from 'react-hook-form';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { PlanningFormData } from '@/hooks/use-operational-planning-form';
+import type { PlanningFormData } from '@/hooks/use-operational-planning-form';
 import { useState } from 'react';
 
 // Helper to format a Date object to HH:mm string, handling potential invalid dates

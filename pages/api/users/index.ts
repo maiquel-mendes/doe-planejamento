@@ -1,7 +1,7 @@
 import type { NextApiResponse } from 'next';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { authenticateToken, AuthenticatedRequest } from '@/lib/auth-middleware';
+import { authenticateToken, type AuthenticatedRequest } from '@/lib/auth-middleware';
 import { withErrorHandler } from '@/lib/api/error-handler';
 import { ValidationError, ConflictError, AuthorizationError } from '@/lib/errors';
 import { hasPermission } from '@/lib/permissions';
