@@ -16,11 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth-context";
 import { usePermissions } from "@/hooks/use-permissions";
+import { logAccess } from "@/lib/permissions";
+import { User } from "@/types/auth";
 
 
 export default function HomePage() {
   const { user, logout } = useAuth();
-  const { hasPermission, logAccess } = usePermissions();
+  const { can } = usePermissions();
 
   if (!user) {
     return <LoginForm />;
@@ -53,7 +55,7 @@ export default function HomePage() {
   };
 
   const handleCardClick = (resource: string) => {
-    logAccess("NAVIGATE", resource, true);
+    logAccess(user as User, "NAVIGATE", resource, true);
   };
 
   return (
@@ -105,7 +107,7 @@ export default function HomePage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">
-                    {hasPermission("planning.edit")
+                    {can("planning.edit")
                       ? "Criar e editar planejamentos operacionais"
                       : "Visualizar planejamentos operacionais"}
                   </p>
@@ -189,7 +191,7 @@ export default function HomePage() {
           </PermissionGuard>
         </div>
 
-        
+
 
         <Card>
           <CardHeader>

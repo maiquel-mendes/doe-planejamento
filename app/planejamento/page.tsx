@@ -26,9 +26,13 @@ import {
 } from "@/lib/operational-planning-management";
 import type { OperationalPlanning } from "@/types/operational-planning";
 import type { PlanningFormData } from "@/hooks/use-operational-planning-form";
+import { logAccess } from "@/lib/permissions";
+import { useAuth } from "@/contexts/auth-context";
+import type { User } from "@/types/auth";
 
 export default function PlanningPage() {
-  const { user, hasPermission, logAccess } = usePermissions();
+  const { can } = usePermissions();
+  const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -37,19 +41,19 @@ export default function PlanningPage() {
   const [editingPlanning, setEditingPlanning] =
     useState<OperationalPlanning | null>(null);
 
-  const canEdit = hasPermission("planning.edit");
-  const canCreate = hasPermission("planning.create");
-  const canDelete = hasPermission("planning.delete");
+  const canEdit = can("planning.edit");
+  const canCreate = can("planning.create");
+  const canDelete = can("planning.delete");
 
   const { data: plannings = [], isLoading } = useQuery<OperationalPlanning[]>({
     queryKey: ["plannings"],
     queryFn: async () => {
       try {
-        logAccess("LOAD_PLANNINGS", "/planejamento", true);
+        logAccess(user as User, "LOAD_PLANNINGS", "/planejamento", true);
         return await getAllOperationalPlannings();
       } catch (error) {
         console.error("Failed to load plannings:", error);
-        logAccess("LOAD_PLANNINGS", "/planejamento", false, "Failed to load plannings");
+        logAccess(user as User, "LOAD_PLANNINGS", "/planejamento", false, "Failed to load plannings");
         toast({ title: "Erro", description: "Não foi possível carregar os planejamentos", variant: "destructive" });
         return [];
       }
@@ -78,7 +82,7 @@ export default function PlanningPage() {
         queryClient.getQueryData<OperationalPlanning[]>(["plannings"]) || [];
 
       if (editingPlanning) {
-        logAccess(
+        logAccess(user as User,
           "UPDATE_PLANNING_OPTIMISTIC",
           `/planejamento/${editingPlanning.id}`,
           true,
@@ -93,7 +97,7 @@ export default function PlanningPage() {
             ),
         );
       } else {
-        logAccess("CREATE_PLANNING_OPTIMISTIC", `/planejamento`, true);
+        logAccess(user as User, "CREATE_PLANNING_OPTIMISTIC", `/planejamento`, true);
         const optimisticPlanning: OperationalPlanning = {
           ...newData as any, // Cast to any for optimistic update simplicity
           id: `optimistic-${Date.now()}`,
@@ -112,7 +116,7 @@ export default function PlanningPage() {
       setIsFormModalOpen(false);
       return { previousPlannings };
     },
-    onError: (err: Error, newData, context) => {
+    onError: (err: Error, _newData, context) => {
       queryClient.setQueryData(["plannings"], context?.previousPlannings || []);
 
       const isEditing = !!editingPlanning;
@@ -120,7 +124,7 @@ export default function PlanningPage() {
       const resource = isEditing
         ? `/planejamento/${editingPlanning?.id}`
         : "/planejamento";
-      logAccess(action, resource, false, err.message);
+      logAccess(user as User, action, resource, false, err.message);
 
       toast({
         title: "Erro ao Salvar",
@@ -128,7 +132,7 @@ export default function PlanningPage() {
         variant: "destructive",
       });
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (data, _variables) => {
       const isEditing = !!editingPlanning;
       if (isEditing && data) {
         // This is crucial: update the editingPlanning state with the fresh data
@@ -141,7 +145,7 @@ export default function PlanningPage() {
       const resource = isEditing
         ? `/planejamento/${editingPlanning?.id}`
         : "/planejamento";
-      logAccess(action, resource, true);
+      logAccess(user as User, action, resource, true);
       toast({
         title: "Sucesso",
         description: `Planejamento ${isEditing ? "atualizado" : "criado"} com sucesso.`,
@@ -155,7 +159,7 @@ export default function PlanningPage() {
   const { mutate: removePlanning } = useMutation({
     mutationFn: deleteOperationalPlanning,
     onMutate: async (planningId: string) => {
-      logAccess("DELETE_PLANNING_OPTIMISTIC", `/planejamento/${planningId}`, true);
+      logAccess(user as User, "DELETE_PLANNING_OPTIMISTIC", `/planejamento/${planningId}`, true);
       await queryClient.cancelQueries({ queryKey: ["plannings"] });
       const previousPlannings = queryClient.getQueryData<OperationalPlanning[]>(["plannings"]);
       if (previousPlannings) {
@@ -170,7 +174,7 @@ export default function PlanningPage() {
       if (context?.previousPlannings) {
         queryClient.setQueryData(["plannings"], context.previousPlannings);
       }
-      logAccess("DELETE_PLANNING_ERROR", `/planejamento/${planningId}`, false, err.message);
+      logAccess(user as User, "DELETE_PLANNING_ERROR", `/planejamento/${planningId}`, false, err.message);
       toast({
         title: "Exclusão falhou",
         description: "A alteração foi revertida.",
@@ -178,7 +182,7 @@ export default function PlanningPage() {
       });
     },
     onSuccess: (_, planningId) => {
-      logAccess("DELETE_PLANNING_SUCCESS", `/planejamento/${planningId}`, true);
+      logAccess(user as User, "DELETE_PLANNING_SUCCESS", `/planejamento/${planningId}`, true);
       toast({
         title: "Sucesso",
         description: "Planejamento excluído com sucesso.",
@@ -191,14 +195,14 @@ export default function PlanningPage() {
 
   const handleCreatePlanning = () => {
     if (!canCreate) return;
-    logAccess("OPEN_CREATE_PLANNING_FORM", "/planejamento", true);
+    logAccess(user as User, "OPEN_CREATE_PLANNING_FORM", "/planejamento", true);
     setEditingPlanning(null);
     setIsFormModalOpen(true);
   };
 
   const handleEditPlanning = (planning: OperationalPlanning) => {
     if (!canEdit) return;
-    logAccess("OPEN_EDIT_PLANNING_FORM", `/planejamento/${planning.id}`, true);
+    logAccess(user as User, "OPEN_EDIT_PLANNING_FORM", `/planejamento/${planning.id}`, true);
     setEditingPlanning(planning);
     setIsFormModalOpen(true);
   };
@@ -244,6 +248,7 @@ export default function PlanningPage() {
               onEditPlanning={handleEditPlanning}
               onDeletePlanning={removePlanning}
               canEdit={canEdit}
+              canDelete={canDelete}
               isLoading={isLoading}
             />
           </CardContent>

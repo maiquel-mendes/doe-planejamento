@@ -1,19 +1,20 @@
 import jwt from 'jsonwebtoken';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { AuthenticationError, AuthorizationError } from './errors';
+import type { UserRole } from '@/types/auth';
 
 // Define a new interface for requests that have been authenticated.
 export interface AuthenticatedRequest extends NextApiRequest {
   user: {
     id: string;
-    role: string;
+    role: UserRole;
   };
 }
 
 // Define the type for a handler that uses the AuthenticatedRequest.
 export type AuthenticatedHandler = (
   req: AuthenticatedRequest,
-  res: NextApiResponse
+  res: NextApiResponse,
 ) => Promise<void | NextApiResponse<any>> | void | NextApiResponse<any>;
 
 /**
@@ -42,7 +43,10 @@ export const authenticateToken = (handler: AuthenticatedHandler) => {
       };
 
       // Attach user information to the request object.
-      (req as AuthenticatedRequest).user = { id: decoded.userId, role: decoded.role };
+      (req as AuthenticatedRequest).user = {
+        id: decoded.userId,
+        role: decoded.role as UserRole,
+      };
 
       return handler(req as AuthenticatedRequest, res);
     } catch (error) {

@@ -2,6 +2,8 @@ import type { NextApiResponse } from 'next';
 import prisma from '@/lib/prisma';
 import { authenticateToken, type AuthenticatedRequest } from '@/lib/auth-middleware';
 import { withErrorHandler } from '@/lib/api/error-handler';
+import { AuthorizationError } from '@/lib/errors';
+import { hasPermission } from '@/lib/permissions';
 import type { Prisma, Location } from '@/lib/generated/prisma';
 
 const includeAllRelations: Prisma.OperationalPlanningInclude = {
@@ -24,6 +26,9 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   const { user } = req;
 
   if (req.method === 'GET') {
+    if (!hasPermission(user.role, 'planning.view')) {
+      throw new AuthorizationError('You do not have permission to view plannings.');
+    }
     const plannings = await prisma.operationalPlanning.findMany({
       include: includeAllRelations,
       orderBy: {
@@ -34,6 +39,9 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'POST') {
+    if (!hasPermission(user.role, 'planning.create')) {
+      throw new AuthorizationError('You do not have permission to create plannings.');
+    }
     const { ...planningData } = req.body;
 
     const createdPlanning = await prisma.operationalPlanning.create({

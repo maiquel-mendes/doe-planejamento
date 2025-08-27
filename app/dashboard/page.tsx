@@ -9,12 +9,13 @@ import { MetricCard } from "@/components/dashboard/metric-card";
 import { NotificationsPanel } from "@/components/dashboard/notifications-panel";
 import { StatusChart } from "@/components/dashboard/status-chart";
 import { Button } from "@/components/ui/button";
-import { usePermissions } from "@/hooks/use-permissions";
 import { getDashboardData } from "@/lib/dashboard-data";
 import type { DashboardData } from "@/types/dashboard";
+import { useAuth } from "@/contexts/auth-context";
+import { logAccess } from "@/lib/permissions";
 
 export default function DashboardPage() {
-  const { user, logAccess } = usePermissions();
+  const { user } = useAuth();
   const router = useRouter();
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(
     null,
@@ -32,11 +33,12 @@ export default function DashboardPage() {
 
     try {
       setIsLoading(true);
-      logAccess("LOAD_DASHBOARD", "/dashboard", true);
+      logAccess(user, "LOAD_DASHBOARD", "/dashboard", true);
       const data = await getDashboardData(user.role, user.id);
       setDashboardData(data);
     } catch (error) {
       logAccess(
+        user,
         "LOAD_DASHBOARD",
         "/dashboard",
         false,

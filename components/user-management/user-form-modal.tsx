@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import type { User, UserRole } from "@/types/auth";
+import { usePermissions } from "@/hooks/use-permissions";
 
 interface UserFormModalProps {
   isOpen: boolean;
@@ -52,6 +53,11 @@ export function UserFormModal({
   const passwordId = useId();
   const isActiveId = useId();
 
+  const isEditing = !!user;
+  const { can } = usePermissions();
+
+  const canSubmit = isEditing ? can('users.edit') : can('users.create');
+
   // Removed the useEffect that initializes formData based on user
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -62,8 +68,6 @@ export function UserFormModal({
       : formData;
     onSubmit(dataToSubmit);
   };
-
-  const isEditing = !!user;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -166,7 +170,7 @@ export function UserFormModal({
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" disabled={isLoading || !canSubmit}>
               {isLoading ? "Salvando..." : isEditing ? "Salvar" : "Criar"}
             </Button>
           </DialogFooter>

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { Permission } from "@/types/permissions";
+import { useAuth } from "@/contexts/auth-context";
 
 interface PermissionGuardProps {
   children: ReactNode;
@@ -23,8 +24,8 @@ export function PermissionGuard({
   fallback,
   showError = true,
 }: PermissionGuardProps) {
-  const { hasPermission, hasAnyPermission, hasAllPermissions, user } =
-    usePermissions();
+  const { user } = useAuth();
+  const { can, canAny, canAll } = usePermissions();
 
   if (!user) {
     return showError ? (
@@ -40,11 +41,11 @@ export function PermissionGuard({
   let hasAccess = false;
 
   if (permission) {
-    hasAccess = hasPermission(permission);
+    hasAccess = can(permission);
   } else if (permissions.length > 0) {
     hasAccess = requireAll
-      ? hasAllPermissions(permissions)
-      : hasAnyPermission(permissions);
+      ? canAll(permissions)
+      : canAny(permissions);
   } else {
     hasAccess = true; // No permissions required
   }

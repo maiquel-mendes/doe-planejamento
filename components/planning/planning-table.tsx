@@ -31,6 +31,7 @@ interface PlanningTableProps {
   onEditPlanning: (planning: OperationalPlanning) => void;
   onDeletePlanning: (planningId: string) => void;
   canEdit: boolean;
+  canDelete: boolean;
   isLoading?: boolean;
 }
 

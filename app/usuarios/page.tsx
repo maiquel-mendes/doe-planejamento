@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/card";
 import { UserFormModal } from "@/components/user-management/user-form-modal";
 import { UserTable } from "@/components/user-management/user-table";
-import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
 import {
   createUser,
@@ -26,9 +25,11 @@ import {
   updateUser,
 } from "@/lib/user-management";
 import type { User } from "@/types/auth";
+import { logAccess } from "@/lib/permissions";
+import { useAuth } from "@/contexts/auth-context";
 
 export default function UsersPage() {
-  const { logAccess } = usePermissions();
+  const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -40,10 +41,10 @@ export default function UsersPage() {
     queryKey: ["users"],
     queryFn: async () => {
       try {
-        logAccess("LOAD_USERS", "/usuarios", true);
+        logAccess(user as User, "LOAD_USERS", "/usuarios", true);
         return await getAllUsers();
-      } catch (error) {
-        logAccess("LOAD_USERS", "/usuarios", false, "Failed to load users");
+      } catch (_error) {
+        logAccess(user as User, "LOAD_USERS", "/usuarios", false, "Failed to load users");
         toast({ title: "Erro", description: "Não foi possível carregar os usuários", variant: "destructive" });
         return [];
       }
@@ -51,13 +52,13 @@ export default function UsersPage() {
   });
 
   const handleCreateUser = () => {
-    logAccess("OPEN_CREATE_USER_FORM", "/usuarios", true);
+    logAccess(user as User, "OPEN_CREATE_USER_FORM", "/usuarios", true);
     setEditingUser(null);
     setIsModalOpen(true);
   };
 
   const handleEditUser = (user: User) => {
-    logAccess("OPEN_EDIT_USER_FORM", `/usuarios/${user.id}`, true);
+    logAccess(user as User, "OPEN_EDIT_USER_FORM", `/usuarios/${user.id}`, true);
     setEditingUser(user);
     setIsModalOpen(true);
   };
@@ -78,7 +79,7 @@ export default function UsersPage() {
       const previousUsers = queryClient.getQueryData<User[]>(["users"]) || [];
 
       if (editingUser) {
-        logAccess("UPDATE_USER_OPTIMISTIC", `/usuarios/${editingUser.id}`, true);
+        logAccess(user as User, "UPDATE_USER_OPTIMISTIC", `/usuarios/${editingUser.id}`, true);
         queryClient.setQueryData<User[]>(
           ["users"],
           (old = []) =>
@@ -87,7 +88,7 @@ export default function UsersPage() {
             ),
         );
       } else {
-        logAccess("CREATE_USER_OPTIMISTIC", `/usuarios`, true);
+        logAccess(user as User, "CREATE_USER_OPTIMISTIC", `/usuarios`, true);
         const optimisticUser: User = {
           id: `optimistic-${Date.now()}`,
           createdAt: new Date(),
@@ -106,13 +107,13 @@ export default function UsersPage() {
       setIsModalOpen(false);
       return { previousUsers };
     },
-    onError: (err: Error, newData, context) => {
+    onError: (err: Error, _newData, context) => {
       queryClient.setQueryData(["users"], context?.previousUsers || []);
 
       const isEditing = !!editingUser;
       const action = isEditing ? "UPDATE_USER" : "CREATE_USER";
       const resource = isEditing ? `/usuarios/${editingUser?.id}` : "/usuarios";
-      logAccess(action, resource, false, err.message);
+      logAccess(user as User, action, resource, false, err.message);
 
       toast({
         title: "Erro ao Salvar",
@@ -120,11 +121,11 @@ export default function UsersPage() {
         variant: "destructive",
       });
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (_data, _variables) => {
       const isEditing = !!editingUser;
       const action = isEditing ? "UPDATE_USER" : "CREATE_USER";
       const resource = isEditing ? `/usuarios/${editingUser?.id}` : "/usuarios";
-      logAccess(action, resource, true);
+      logAccess(user as User, action, resource, true);
       toast({
         title: "Sucesso",
         description: `Usuário ${isEditing ? "atualizado" : "criado"} com sucesso.`,
@@ -138,7 +139,7 @@ export default function UsersPage() {
   const { mutate: toggleStatus } = useMutation({
     mutationFn: toggleUserStatus,
     onMutate: async (userId: string) => {
-      logAccess("TOGGLE_USER_STATUS_OPTIMISTIC", `/usuarios/${userId}`, true);
+      logAccess(user as User, "TOGGLE_USER_STATUS_OPTIMISTIC", `/usuarios/${userId}`, true);
       await queryClient.cancelQueries({ queryKey: ["users"] });
       const previousUsers = queryClient.getQueryData<User[]>(["users"]);
       if (previousUsers) {
@@ -155,7 +156,7 @@ export default function UsersPage() {
       if (context?.previousUsers) {
         queryClient.setQueryData(["users"], context.previousUsers);
       }
-      logAccess(
+      logAccess(user as User,
         "TOGGLE_USER_STATUS_ERROR",
         `/usuarios/${userId}`,
         false,
@@ -168,7 +169,7 @@ export default function UsersPage() {
       });
     },
     onSuccess: (_, userId) => {
-      logAccess("TOGGLE_USER_STATUS_SUCCESS", `/usuarios/${userId}`, true);
+      logAccess(user as User, "TOGGLE_USER_STATUS_SUCCESS", `/usuarios/${userId}`, true);
       toast({ title: "Sucesso", description: "Status do usuário atualizado" });
     },
     onSettled: () => {
@@ -179,7 +180,7 @@ export default function UsersPage() {
   const { mutate: removeUser } = useMutation({
     mutationFn: deleteUser,
     onMutate: async (userId: string) => {
-      logAccess("DELETE_USER_OPTIMISTIC", `/usuarios/${userId}`, true);
+      logAccess(user as User, "DELETE_USER_OPTIMISTIC", `/usuarios/${userId}`, true);
       await queryClient.cancelQueries({ queryKey: ["users"] });
       const previousUsers = queryClient.getQueryData<User[]>(["users"]);
       if (previousUsers) {
@@ -194,7 +195,7 @@ export default function UsersPage() {
       if (context?.previousUsers) {
         queryClient.setQueryData(["users"], context.previousUsers);
       }
-      logAccess("DELETE_USER_ERROR", `/usuarios/${userId}`, false, err.message);
+      logAccess(user as User, "DELETE_USER_ERROR", `/usuarios/${userId}`, false, err.message);
       toast({
         title: "Exclusão falhou",
         description: "A alteração foi revertida.",
@@ -202,7 +203,7 @@ export default function UsersPage() {
       });
     },
     onSuccess: (_, userId) => {
-      logAccess("DELETE_USER_SUCCESS", `/usuarios/${userId}`, true);
+      logAccess(user as User, "DELETE_USER_SUCCESS", `/usuarios/${userId}`, true);
       toast({ title: "Sucesso", description: "Usuário excluído com sucesso" });
     },
     onSettled: () => {

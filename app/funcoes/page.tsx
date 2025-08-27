@@ -64,9 +64,13 @@ import {
 } from "@/lib/operational-functions";
 import { cn } from "@/lib/utils";
 import type { OperationalFunction } from "@/types/operational-planning";
+import { logAccess } from "@/lib/permissions";
+import { useAuth } from "@/contexts/auth-context";
+import type { User } from "@/types/auth";
 
 export default function FunctionsPage() {
-  const { hasPermission, logAccess } = usePermissions();
+  const { can } = usePermissions();
+  const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -85,9 +89,9 @@ export default function FunctionsPage() {
     isActive: true,
   });
 
-  const canEdit = hasPermission("user.manage");
-  const canCreate = hasPermission("user.manage");
-  const canDelete = hasPermission("user.manage");
+  const canEdit = can("user.manage");
+  const canCreate = can("user.manage");
+  const canDelete = can("user.manage");
 
   const {
     data: functions = [],
@@ -96,16 +100,17 @@ export default function FunctionsPage() {
   } = useQuery<OperationalFunction[]>({
     queryKey: ["functions"],
     queryFn: async () => {
-      logAccess("LOAD_FUNCTIONS", "/funcoes", true);
+      logAccess(user as User, "LOAD_FUNCTIONS", "/funcoes", true);
       try {
         const data = await getAllFunctions();
-        return data.map((f: any) => ({
+        return data.map((f: OperationalFunction) => ({
           ...f,
           createdAt: new Date(f.createdAt),
           updatedAt: new Date(f.updatedAt),
         }));
       } catch (error) {
         logAccess(
+          user as User,
           "LOAD_FUNCTIONS",
           "/funcoes",
           false,
@@ -140,6 +145,7 @@ export default function FunctionsPage() {
 
       if (editingFunction) {
         logAccess(
+          user as User,
           "UPDATE_FUNCTION_OPTIMISTIC",
           `/funcoes/${editingFunction.id}`,
           true,
@@ -152,7 +158,7 @@ export default function FunctionsPage() {
             ),
         );
       } else {
-        logAccess("CREATE_FUNCTION_OPTIMISTIC", `/funcoes`, true);
+        logAccess(user as User, "CREATE_FUNCTION_OPTIMISTIC", `/funcoes`, true);
         const optimisticFunction: OperationalFunction = {
           id: `optimistic-${Date.now()}`,
           createdAt: new Date(),
@@ -175,7 +181,7 @@ export default function FunctionsPage() {
       const isEditing = !!editingFunction;
       const action = isEditing ? "UPDATE_FUNCTION" : "CREATE_FUNCTION";
       const resource = isEditing ? `/funcoes/${editingFunction?.id}` : "/funcoes";
-      logAccess(action, resource, false, err.message);
+      logAccess(user as User, action, resource, false, err.message);
 
       toast({
         title: "Erro ao Salvar",
@@ -187,12 +193,11 @@ export default function FunctionsPage() {
       const isEditing = !!editingFunction;
       const action = isEditing ? "UPDATE_FUNCTION" : "CREATE_FUNCTION";
       const resource = isEditing ? `/funcoes/${editingFunction?.id}` : "/funcoes";
-      logAccess(action, resource, true);
+      logAccess(user as User, action, resource, true);
       toast({
         title: "Sucesso",
-        description: `Função ${
-          isEditing ? "atualizada" : "criada"
-        } com sucesso.`,
+        description: `Função ${isEditing ? "atualizada" : "criada"
+          } com sucesso.`,
       });
     },
     onSettled: () => {
@@ -203,7 +208,7 @@ export default function FunctionsPage() {
   const { mutate: removeFunction } = useMutation({
     mutationFn: deleteFunction,
     onMutate: async (functionId: string) => {
-      logAccess("DELETE_FUNCTION_OPTIMISTIC", `/funcoes/${functionId}`, true);
+      logAccess(user as User, "DELETE_FUNCTION_OPTIMISTIC", `/funcoes/${functionId}`, true);
       await queryClient.cancelQueries({ queryKey: ["functions"] });
 
       const previousFunctions = queryClient.getQueryData<OperationalFunction[]>([
@@ -223,7 +228,7 @@ export default function FunctionsPage() {
       if (context?.previousFunctions) {
         queryClient.setQueryData(["functions"], context.previousFunctions);
       }
-      logAccess(
+      logAccess(user as User,
         "DELETE_FUNCTION_ERROR",
         `/funcoes/${functionId}`,
         false,
@@ -236,7 +241,7 @@ export default function FunctionsPage() {
       });
     },
     onSuccess: (_, functionId) => {
-      logAccess("DELETE_FUNCTION_SUCCESS", `/funcoes/${functionId}`, true);
+      logAccess(user as User, "DELETE_FUNCTION_SUCCESS", `/funcoes/${functionId}`, true);
       toast({
         title: "Sucesso",
         description: "Função excluída com sucesso.",
@@ -249,7 +254,7 @@ export default function FunctionsPage() {
 
   const handleCreateFunction = () => {
     if (!canCreate) return;
-    logAccess("OPEN_CREATE_FUNCTION_FORM", "/funcoes", true);
+    logAccess(user as User, "OPEN_CREATE_FUNCTION_FORM", "/funcoes", true);
     setEditingFunction(null);
     setFormData({
       name: "",
@@ -262,7 +267,7 @@ export default function FunctionsPage() {
 
   const handleEditFunction = (func: OperationalFunction) => {
     if (!canEdit) return;
-    logAccess("OPEN_EDIT_FUNCTION_FORM", `/funcoes/${func.id}`, true);
+    logAccess(user as User, "OPEN_EDIT_FUNCTION_FORM", `/funcoes/${func.id}`, true);
     setEditingFunction(func);
     setFormData({
       name: func.name,
@@ -280,7 +285,7 @@ export default function FunctionsPage() {
 
   const handleDeleteFunction = (functionId: string) => {
     if (!canDelete) {
-      logAccess(
+      logAccess(user as User,
         "DELETE_FUNCTION",
         `/funcoes/${functionId}`,
         false,

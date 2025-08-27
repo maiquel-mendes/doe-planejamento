@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { Permission } from "@/types/permissions";
+import { useAuth } from "@/contexts/auth-context";
+import { logAccess } from "@/lib/permissions";
+import type { User } from "@/types/auth";
 
 interface RouteGuardProps {
   children: ReactNode;
@@ -18,8 +21,8 @@ export function RouteGuard({
   redirectTo = "/login",
   requireAll = false,
 }: RouteGuardProps) {
-  const { user, isLoading, hasAnyPermission, hasAllPermissions, logAccess } =
-    usePermissions();
+  const { user, isLoading } = useAuth();
+  const { canAny, canAll } = usePermissions();
   const router = useRouter();
 
 
@@ -37,11 +40,11 @@ export function RouteGuard({
 
     if (requiredPermissions.length > 0) {
       const hasAccess = requireAll
-        ? hasAllPermissions(requiredPermissions)
-        : hasAnyPermission(requiredPermissions);
+        ? canAll(requiredPermissions)
+        : canAny(requiredPermissions);
 
       if (!hasAccess) {
-        logAccess(
+        logAccess(user as User,
           "ACCESS_DENIED",
           window.location.pathname,
           false,
@@ -52,7 +55,7 @@ export function RouteGuard({
       }
     }
 
-    logAccess("PAGE_ACCESS", window.location.pathname, true);
+    logAccess(user as User, "PAGE_ACCESS", window.location.pathname, true);
   }, [
     user,
     isLoading,
@@ -60,9 +63,9 @@ export function RouteGuard({
     requireAll,
     redirectTo,
     router,
-    hasAnyPermission,
-    hasAllPermissions,
-    logAccess,
+    canAny,
+    canAll,
+
   ]);
 
   if (isLoading) {
@@ -75,8 +78,8 @@ export function RouteGuard({
 
   if (requiredPermissions.length > 0) {
     const hasAccess = requireAll
-      ? hasAllPermissions(requiredPermissions)
-      : hasAnyPermission(requiredPermissions);
+      ? canAll(requiredPermissions)
+      : canAny(requiredPermissions);
 
     if (!hasAccess) {
       return null;

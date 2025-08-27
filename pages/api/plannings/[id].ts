@@ -2,7 +2,8 @@ import type { NextApiResponse } from 'next';
 import prisma from '@/lib/prisma';
 import { authenticateToken, type AuthenticatedRequest } from '@/lib/auth-middleware';
 import { withErrorHandler } from '@/lib/api/error-handler';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { NotFoundError, ValidationError, AuthorizationError } from '@/lib/errors';
+import { hasPermission } from '@/lib/permissions';
 import type { Prisma, Location } from '@/lib/generated/prisma';
 
 const includeAllRelations: Prisma.OperationalPlanningInclude = {
@@ -23,12 +24,16 @@ const includeAllRelations: Prisma.OperationalPlanningInclude = {
 
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   const { id } = req.query;
+  const { user } = req; // Get user from authenticated request
 
   if (typeof id !== 'string') {
     throw new ValidationError('Invalid Planning ID');
   }
 
   if (req.method === 'GET') {
+    if (!hasPermission(user.role, 'planning.view')) {
+      throw new AuthorizationError('You do not have permission to view this planning.');
+    }
     const planning = await prisma.operationalPlanning.findUniqueOrThrow({
       where: { id },
       include: includeAllRelations,
@@ -37,6 +42,9 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'PUT') {
+    if (!hasPermission(user.role, 'planning.edit')) {
+      throw new AuthorizationError('You do not have permission to edit this planning.');
+    }
     const {
       introduction,
       targets,
@@ -148,6 +156,9 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'DELETE') {
+    if (!hasPermission(user.role, 'planning.delete')) {
+      throw new AuthorizationError('You do not have permission to delete this planning.');
+    }
     await prisma.operationalPlanning.findUniqueOrThrow({ where: { id } });
 
     await prisma.$transaction(async (tx) => {

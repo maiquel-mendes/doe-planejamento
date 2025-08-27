@@ -63,9 +63,13 @@ import {
 } from "@/lib/vehicles";
 import { cn } from "@/lib/utils";
 import type { Vehicle } from "@/types/operational-planning";
+import { useAuth } from "@/contexts/auth-context";
+import type { User } from "@/types/auth";
+import { logAccess } from "@/lib/permissions";
 
 export default function VehiclesPage() {
-  const { hasPermission, logAccess } = usePermissions();
+  const { can } = usePermissions();
+  const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -80,9 +84,9 @@ export default function VehiclesPage() {
     isActive: true,
   });
 
-  const canEdit = hasPermission("user.manage");
-  const canCreate = hasPermission("user.manage");
-  const canDelete = hasPermission("user.manage");
+  const canEdit = can("user.manage");
+  const canCreate = can("user.manage");
+  const canDelete = can("user.manage");
 
   useEffect(() => {
     if (isFormModalOpen) {
@@ -111,11 +115,11 @@ export default function VehiclesPage() {
     queryKey: ["vehicles"],
     queryFn: async () => {
       try {
-        logAccess("LOAD_VEHICLES", "/viaturas", true);
+        logAccess(user as User, "LOAD_VEHICLES", "/viaturas", true);
         const data = await getAllVehicles();
         return data.map((v: Vehicle) => ({ ...v, createdAt: new Date(v.createdAt), updatedAt: new Date(v.updatedAt) }));
       } catch (error) {
-        logAccess("LOAD_VEHICLES", "/viaturas", false, "Failed to load vehicles");
+        logAccess(user as User, "LOAD_VEHICLES", "/viaturas", false, "Failed to load vehicles");
         toast({ title: "Erro", description: "Não foi possível carregar as viaturas.", variant: "destructive" });
         throw error;
       }
@@ -138,7 +142,7 @@ export default function VehiclesPage() {
         queryClient.getQueryData<Vehicle[]>(["vehicles"]) || [];
 
       if (editingVehicle) {
-        logAccess(
+        logAccess(user as User,
           "UPDATE_VEHICLE_OPTIMISTIC",
           `/viaturas/${editingVehicle.id}`,
           true,
@@ -153,7 +157,7 @@ export default function VehiclesPage() {
             ),
         );
       } else {
-        logAccess("CREATE_VEHICLE_OPTIMISTIC", `/viaturas`, true);
+        logAccess(user as User, "CREATE_VEHICLE_OPTIMISTIC", `/viaturas`, true);
         const optimisticVehicle: Vehicle = {
           id: `optimistic-${Date.now()}`,
           createdAt: new Date(),
@@ -170,13 +174,13 @@ export default function VehiclesPage() {
       setIsFormModalOpen(false);
       return { previousVehicles };
     },
-    onError: (err: Error, newData, context) => {
+    onError: (err: Error, _newData, context) => {
       queryClient.setQueryData(["vehicles"], context?.previousVehicles || []);
 
       const isEditing = !!editingVehicle;
       const action = isEditing ? "UPDATE_VEHICLE" : "CREATE_VEHICLE";
       const resource = isEditing ? `/viaturas/${editingVehicle?.id}` : "/viaturas";
-      logAccess(action, resource, false, err.message);
+      logAccess(user as User, action, resource, false, err.message);
 
       toast({
         title: "Erro ao Salvar",
@@ -184,11 +188,11 @@ export default function VehiclesPage() {
         variant: "destructive",
       });
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (_data, _variables) => {
       const isEditing = !!editingVehicle;
       const action = isEditing ? "UPDATE_VEHICLE" : "CREATE_VEHICLE";
       const resource = isEditing ? `/viaturas/${editingVehicle?.id}` : "/viaturas";
-      logAccess(action, resource, true);
+      logAccess(user as User, action, resource, true);
       toast({
         title: "Sucesso",
         description: `Viatura ${isEditing ? "atualizada" : "criada"} com sucesso.`,
@@ -202,7 +206,7 @@ export default function VehiclesPage() {
   const { mutate: removeVehicle } = useMutation({
     mutationFn: deleteVehicle,
     onMutate: async (vehicleId: string) => {
-      logAccess("DELETE_VEHICLE_OPTIMISTIC", `/viaturas/${vehicleId}`, true);
+      logAccess(user as User, "DELETE_VEHICLE_OPTIMISTIC", `/viaturas/${vehicleId}`, true);
       await queryClient.cancelQueries({ queryKey: ["vehicles"] });
       const previousVehicles = queryClient.getQueryData<Vehicle[]>(["vehicles"]);
       if (previousVehicles) {
@@ -217,7 +221,7 @@ export default function VehiclesPage() {
       if (context?.previousVehicles) {
         queryClient.setQueryData(["vehicles"], context.previousVehicles);
       }
-      logAccess(
+      logAccess(user as User,
         "DELETE_VEHICLE_ERROR",
         `/viaturas/${vehicleId}`,
         false,
@@ -230,7 +234,7 @@ export default function VehiclesPage() {
       });
     },
     onSuccess: (_, vehicleId) => {
-      logAccess("DELETE_VEHICLE_SUCCESS", `/viaturas/${vehicleId}`, true);
+      logAccess(user as User, "DELETE_VEHICLE_SUCCESS", `/viaturas/${vehicleId}`, true);
       toast({
         title: "Sucesso",
         description: "Viatura excluída com sucesso.",
@@ -243,14 +247,14 @@ export default function VehiclesPage() {
 
   const handleCreateVehicle = () => {
     if (!canCreate) return;
-    logAccess("OPEN_CREATE_VEHICLE_FORM", "/viaturas", true);
+    logAccess(user as User, "OPEN_CREATE_VEHICLE_FORM", "/viaturas", true);
     setEditingVehicle(null);
     setIsFormModalOpen(true);
   };
 
   const handleEditVehicle = (vehicle: Vehicle) => {
     if (!canEdit) return;
-    logAccess("OPEN_EDIT_VEHICLE_FORM", `/viaturas/${vehicle.id}`, true);
+    logAccess(user as User, "OPEN_EDIT_VEHICLE_FORM", `/viaturas/${vehicle.id}`, true);
     setEditingVehicle(vehicle);
     setIsFormModalOpen(true);
   };
@@ -262,7 +266,7 @@ export default function VehiclesPage() {
 
   const handleDeleteVehicle = (vehicleId: string) => {
     if (!canDelete) {
-      logAccess("DELETE_VEHICLE", `/viaturas/${vehicleId}`, false, "No delete permission");
+      logAccess(user as User, "DELETE_VEHICLE", `/viaturas/${vehicleId}`, false, "No delete permission");
       return;
     }
     removeVehicle(vehicleId);
